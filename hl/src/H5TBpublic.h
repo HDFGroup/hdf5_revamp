@@ -457,7 +457,10 @@ H5HL_DLL herr_t H5TBget_table_info(hid_t loc_id, const char *dset_name, hsize_t 
  *
  * \fg_loc_id
  * \param[in] dset_name         The name of the dataset to read
- * \param[out] field_names      An array containing the names of the fields
+ * \param[out] field_names      An array containing the names of the fields.
+ *                              Each element must be allocated by the caller to at least
+ *                              255 bytes. Field names longer than 254 characters will be
+ *                              truncated. Pass NULL to skip retrieving field names.
  * \param[out] field_sizes      An array containing the size of the fields
  * \param[out] field_offsets    An array containing the offsets of the fields
  * \param[out] type_size        The size of the HDF5 datatype associated
@@ -471,6 +474,10 @@ H5HL_DLL herr_t H5TBget_table_info(hid_t loc_id, const char *dset_name, hsize_t 
  * \details H5TBget_field_info() gets information about a dataset
  *          named \p dset_name attached to the object specified
  *          by the identifier \p loc_id.
+ *
+ * \note    When retrieving field names, callers must allocate each field_names[i]
+ *          buffer to at least 255 bytes. Names exceeding 254 characters will be
+ *          silently truncated to fit.
  *
  */
 H5HL_DLL herr_t H5TBget_field_info(hid_t loc_id, const char *dset_name, char *field_names[],

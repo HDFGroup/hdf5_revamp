@@ -3025,7 +3025,11 @@ H5TBget_field_info(hid_t loc_id, const char *dset_name, char *field_names[], siz
 
             if (NULL == (member_name = H5Tget_member_name(tid, (unsigned)i)))
                 goto out;
-            strcpy(field_names[i], member_name);
+            /* Use strncpy with size limit to prevent buffer overflow
+             * HLTB_MAX_FIELD_LEN is the expected buffer size (defined in H5TBprivate.h as 255)
+             * Callers must allocate at least HLTB_MAX_FIELD_LEN bytes per field name */
+            strncpy(field_names[i], member_name, HLTB_MAX_FIELD_LEN - 1);
+            field_names[i][HLTB_MAX_FIELD_LEN - 1] = '\0'; /* Ensure null termination */
             H5free_memory(member_name);
         } /* end if */
 

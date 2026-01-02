@@ -1889,13 +1889,17 @@ H5LTtext_to_dtype(const char *text, H5LT_lang_t lang_type)
 
     input_len = strlen(text);
     myinput   = strdup(text);
+    if (!myinput)
+        goto out;
 
     if ((type_id = H5LTyyparse()) < 0) {
         free(myinput);
+        myinput = NULL;
         goto out;
     }
 
     free(myinput);
+    myinput   = NULL;
     input_len = 0;
 
     return type_id;
@@ -1941,6 +1945,9 @@ realloc_and_append(bool _no_user_buf, size_t *len, char *buf, const char *str_to
         else
             buf = tmp_realloc;
     }
+
+    if (!buf)
+        goto out;
 
     if (str_to_add) {
         /* find the size of the buffer to add */
@@ -2169,6 +2176,50 @@ out:
     free(text_str);
 
     return FAIL;
+}
+
+/*-------------------------------------------------------------------------
+ * Function:    H5LT_append_dtype_super_text
+ *
+ * Purpose:     Helper function to get super type text and append it to dt_str.
+ *              This encapsulates the common pattern of: allocate buffer,
+ *              convert dtype to text, append to string, free buffer.
+ *
+ * Return:      Success: updated dt_str pointer, Failure: NULL
+ *
+ *-------------------------------------------------------------------------
+ */
+static char *
+H5LT_append_dtype_super_text(hid_t super, char *dt_str, H5LT_lang_t lang, size_t *slen, bool no_user_buf)
+{
+    size_t super_len;
+    char  *stmp = NULL;
+
+    /* Get required buffer size for super type text */
+    if (H5LTdtype_to_text(super, NULL, lang, &super_len) < 0)
+        return NULL;
+
+    /* Allocate buffer for super type text */
+    stmp = (char *)calloc(super_len, sizeof(char));
+    if (!stmp)
+        return NULL;
+
+    /* Convert super type to text */
+    if (H5LTdtype_to_text(super, stmp, lang, &super_len) < 0) {
+        free(stmp);
+        return NULL;
+    }
+
+    /* Append super type text to dt_str */
+    if (!(dt_str = realloc_and_append(no_user_buf, slen, dt_str, stmp))) {
+        free(stmp);
+        return NULL;
+    }
+
+    /* Clean up */
+    free(stmp);
+
+    return dt_str;
 }
 
 /*-------------------------------------------------------------------------
@@ -2533,8 +2584,7 @@ next:
             tag = H5Tget_tag(dtype);
             if (tag) {
                 snprintf(tmp_str, TMP_LEN, "OPQ_TAG \"%s\";\n", tag);
-                if (tag)
-                    H5free_memory(tag);
+                H5free_memory(tag);
                 tag = NULL;
             }
             else
@@ -2553,9 +2603,7 @@ next:
             break;
         }
         case H5T_ENUM: {
-            hid_t  super;
-            size_t super_len;
-            char  *stmp = NULL;
+            hid_t super;
 
             /* Print lead-in */
             snprintf(dt_str, *slen, "H5T_ENUM {\n");
@@ -2563,23 +2611,11 @@ next:
             if (!(dt_str = indentation(indent + COL, dt_str, no_user_buf, slen)))
                 goto out;
 
+            /* Get super type and append its text representation */
             if ((super = H5Tget_super(dtype)) < 0)
                 goto out;
-            if (H5LTdtype_to_text(super, NULL, lang, &super_len) < 0)
+            if (!(dt_str = H5LT_append_dtype_super_text(super, dt_str, lang, slen, no_user_buf)))
                 goto out;
-            stmp = (char *)calloc(super_len, sizeof(char));
-            if (H5LTdtype_to_text(super, stmp, lang, &super_len) < 0) {
-                free(stmp);
-                goto out;
-            }
-            if (!(dt_str = realloc_and_append(no_user_buf, slen, dt_str, stmp))) {
-                free(stmp);
-                goto out;
-            }
-
-            if (stmp)
-                free(stmp);
-            stmp = NULL;
 
             snprintf(tmp_str, TMP_LEN, ";\n");
             if (!(dt_str = realloc_and_append(no_user_buf, slen, dt_str, tmp_str)))
@@ -2600,9 +2636,7 @@ next:
             break;
         }
         case H5T_VLEN: {
-            hid_t  super;
-            size_t super_len;
-            char  *stmp = NULL;
+            hid_t super;
 
             /* Print lead-in */
             snprintf(dt_str, *slen, "H5T_VLEN {\n");
@@ -2610,23 +2644,12 @@ next:
             if (!(dt_str = indentation(indent + COL, dt_str, no_user_buf, slen)))
                 goto out;
 
+            /* Get super type and append its text representation */
             if ((super = H5Tget_super(dtype)) < 0)
                 goto out;
-            if (H5LTdtype_to_text(super, NULL, lang, &super_len) < 0)
+            if (!(dt_str = H5LT_append_dtype_super_text(super, dt_str, lang, slen, no_user_buf)))
                 goto out;
-            stmp = (char *)calloc(super_len, sizeof(char));
-            if (H5LTdtype_to_text(super, stmp, lang, &super_len) < 0) {
-                free(stmp);
-                goto out;
-            }
-            if (!(dt_str = realloc_and_append(no_user_buf, slen, dt_str, stmp))) {
-                free(stmp);
-                goto out;
-            }
 
-            if (stmp)
-                free(stmp);
-            stmp = NULL;
             snprintf(tmp_str, TMP_LEN, "\n");
             if (!(dt_str = realloc_and_append(no_user_buf, slen, dt_str, tmp_str)))
                 goto out;
@@ -2644,8 +2667,6 @@ next:
         }
         case H5T_ARRAY: {
             hid_t   super;
-            size_t  super_len;
-            char   *stmp = NULL;
             hsize_t dims[H5S_MAX_RANK];
             int     ndims;
 
@@ -2671,22 +2692,12 @@ next:
             if (!(dt_str = realloc_and_append(no_user_buf, slen, dt_str, tmp_str)))
                 goto out;
 
+            /* Get super type and append its text representation */
             if ((super = H5Tget_super(dtype)) < 0)
                 goto out;
-            if (H5LTdtype_to_text(super, NULL, lang, &super_len) < 0)
+            if (!(dt_str = H5LT_append_dtype_super_text(super, dt_str, lang, slen, no_user_buf)))
                 goto out;
-            stmp = (char *)calloc(super_len, sizeof(char));
-            if (H5LTdtype_to_text(super, stmp, lang, &super_len) < 0) {
-                free(stmp);
-                goto out;
-            }
-            if (!(dt_str = realloc_and_append(no_user_buf, slen, dt_str, stmp))) {
-                free(stmp);
-                goto out;
-            }
-            if (stmp)
-                free(stmp);
-            stmp = NULL;
+
             snprintf(tmp_str, TMP_LEN, "\n");
             if (!(dt_str = realloc_and_append(no_user_buf, slen, dt_str, tmp_str)))
                 goto out;
@@ -2772,9 +2783,7 @@ next:
             break;
         }
         case H5T_COMPLEX: {
-            hid_t  super;
-            size_t super_len;
-            char  *stmp = NULL;
+            hid_t super;
 
             /* Print lead-in */
             snprintf(dt_str, *slen, "H5T_COMPLEX {\n");
@@ -2782,23 +2791,12 @@ next:
             if (!(dt_str = indentation(indent + COL, dt_str, no_user_buf, slen)))
                 goto out;
 
+            /* Get super type and append its text representation */
             if ((super = H5Tget_super(dtype)) < 0)
                 goto out;
-            if (H5LTdtype_to_text(super, NULL, lang, &super_len) < 0)
+            if (!(dt_str = H5LT_append_dtype_super_text(super, dt_str, lang, slen, no_user_buf)))
                 goto out;
-            stmp = (char *)calloc(super_len, sizeof(char));
-            if (H5LTdtype_to_text(super, stmp, lang, &super_len) < 0) {
-                free(stmp);
-                goto out;
-            }
-            if (!(dt_str = realloc_and_append(no_user_buf, slen, dt_str, stmp))) {
-                free(stmp);
-                goto out;
-            }
 
-            if (stmp)
-                free(stmp);
-            stmp = NULL;
             snprintf(tmp_str, TMP_LEN, "\n");
             if (!(dt_str = realloc_and_append(no_user_buf, slen, dt_str, tmp_str)))
                 goto out;

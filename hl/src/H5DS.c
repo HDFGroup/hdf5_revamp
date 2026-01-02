@@ -2292,6 +2292,7 @@ H5DSis_scale(hid_t did)
             is_ds = 1;
 
         free(buf);
+        buf = NULL;
 
         if (H5Tclose(tid) < 0)
             goto out;
@@ -2301,7 +2302,8 @@ H5DSis_scale(hid_t did)
     }
 out:
     if (is_ds < 0) {
-        free(buf);
+        if (buf)
+            free(buf);
         H5E_BEGIN_TRY
         {
             H5Aclose(aid);
