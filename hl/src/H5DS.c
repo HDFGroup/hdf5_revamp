@@ -2302,8 +2302,7 @@ H5DSis_scale(hid_t did)
     }
 out:
     if (is_ds < 0) {
-        if (buf)
-            free(buf);
+        free(buf);
         H5E_BEGIN_TRY
         {
             H5Aclose(aid);

@@ -13,6 +13,18 @@
 #ifndef H5TBpublic_H
 #define H5TBpublic_H
 
+/**
+ * \brief Maximum length for table field names
+ *
+ * \details This constant defines the maximum buffer size required for field names
+ *          when using H5TBget_field_info(). Callers must allocate at least this
+ *          many bytes for each field name buffer. Field names exceeding
+ *          #HLTB_MAX_FIELD_LEN - 1 characters will be truncated.
+ *
+ *          \since 2.1.0
+ */
+#define HLTB_MAX_FIELD_LEN 255
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -459,8 +471,9 @@ H5HL_DLL herr_t H5TBget_table_info(hid_t loc_id, const char *dset_name, hsize_t 
  * \param[in] dset_name         The name of the dataset to read
  * \param[out] field_names      An array containing the names of the fields.
  *                              Each element must be allocated by the caller to at least
- *                              255 bytes. Field names longer than 254 characters will be
- *                              truncated. Pass NULL to skip retrieving field names.
+ *                              #HLTB_MAX_FIELD_LEN bytes. Field names longer than
+ *                              #HLTB_MAX_FIELD_LEN - 1 characters will be truncated.
+ *                              Pass NULL to skip retrieving field names.
  * \param[out] field_sizes      An array containing the size of the fields
  * \param[out] field_offsets    An array containing the offsets of the fields
  * \param[out] type_size        The size of the HDF5 datatype associated
@@ -476,8 +489,8 @@ H5HL_DLL herr_t H5TBget_table_info(hid_t loc_id, const char *dset_name, hsize_t 
  *          by the identifier \p loc_id.
  *
  * \note    When retrieving field names, callers must allocate each field_names[i]
- *          buffer to at least 255 bytes. Names exceeding 254 characters will be
- *          silently truncated to fit.
+ *          buffer to at least #HLTB_MAX_FIELD_LEN bytes. Names exceeding
+ *          #HLTB_MAX_FIELD_LEN - 1 characters will be silently truncated to fit.
  *
  */
 H5HL_DLL herr_t H5TBget_field_info(hid_t loc_id, const char *dset_name, char *field_names[],
