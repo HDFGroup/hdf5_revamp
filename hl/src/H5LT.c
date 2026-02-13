@@ -1913,7 +1913,20 @@ out:
  *
  * Purpose:     Expand the buffer and append a string to it.
  *
- * Return:      void
+ * Parameters:
+ *   _no_user_buf: Operating mode flag
+ *                 - true:  Library-managed buffer (can reallocate)
+ *                 - false: User-provided buffer (fixed size, no realloc)
+ *   len:         Pointer to current buffer size (updated if reallocated)
+ *   buf:         Buffer to append to (must not be NULL)
+ *   str_to_add:  String to append (NULL = no append, just ensure space)
+ *
+ * Preconditions:
+ *   - buf must be a valid, allocated buffer (never NULL)
+ *   - In library-managed mode: buf was allocated via calloc/malloc
+ *   - In user-provided mode: buf points to user's pre-allocated buffer
+ *
+ * Return:      Updated buffer pointer on success, NULL on failure
  *
  *-------------------------------------------------------------------------
  */
@@ -1922,9 +1935,13 @@ realloc_and_append(bool _no_user_buf, size_t *len, char *buf, const char *str_to
 {
     size_t size_str_to_add, size_str;
 
+    /* Mode 1: Library-managed buffer - can reallocate as needed */
     if (_no_user_buf) {
         char *tmp_realloc;
 
+        /* Defensive check: buf should never be NULL in library-managed mode
+         * since it's always initialized via calloc before first call.
+         * If this fails, it indicates a logic error in the caller. */
         if (!buf)
             goto out;
 
@@ -1945,7 +1962,20 @@ realloc_and_append(bool _no_user_buf, size_t *len, char *buf, const char *str_to
         else
             buf = tmp_realloc;
     }
+    /* Mode 2: User-provided buffer - fixed size, no reallocation
+     * (else case is implicit - no action needed) */
 
+    /* Precondition: buf must be valid at this point
+     * - In library-managed mode (_no_user_buf=true): checked above at line ~1945
+     * - In user-provided mode (_no_user_buf=false): caller's responsibility
+     * This assertion documents the API contract and aids debugging. */
+    assert(buf != NULL && "Buffer must not be NULL - check caller's usage");
+
+    /* Defensive check: Prevent strlen(buf) crash if assertion is disabled or
+     * precondition is violated. This catches:
+     * - User-provided mode with NULL buffer (caller error)
+     * - Logic errors in library-managed mode
+     * Without this check, strlen(buf) below would crash. */
     if (!buf)
         goto out;
 
