@@ -1489,6 +1489,43 @@ test_table(hid_t fid, int do_write)
     PASSED();
 
     /*-------------------------------------------------------------------------
+     *
+     * Test backward compatibility: smaller buffers for short field names
+     *
+     *-------------------------------------------------------------------------
+     */
+
+    HL_TESTING2("field info with small buffers (backward compatibility)");
+
+    /* Allocate smaller buffers (32 bytes) which is sufficient for the actual
+     * field names in this test ("Name", "Longitude", "Pressure", "Temperature", "Latitude")
+     * This tests that the library doesn't unconditionally write to byte 254,
+     * which would overflow these smaller buffers. */
+    names_out = (char **)malloc(sizeof(char *) * (size_t)NFIELDS);
+    for (i = 0; i < NFIELDS; i++) {
+        names_out[i] = (char *)malloc(sizeof(char) * 32);
+    }
+
+    /* Get field info - should work with smaller buffers for short names */
+    if (H5TBget_field_info(fid, "table1", names_out, sizes_out, offset_out, &size_out) < 0)
+        goto out;
+
+    /* Verify field names are correctly retrieved */
+    for (i = 0; i < NFIELDS; i++) {
+        if ((strcmp(field_names[i], names_out[i]) != 0)) {
+            goto out;
+        }
+    }
+
+    /* release */
+    for (i = 0; i < NFIELDS; i++) {
+        free(names_out[i]);
+    }
+    free(names_out);
+
+    PASSED();
+
+    /*-------------------------------------------------------------------------
      * end
      *-------------------------------------------------------------------------
      */

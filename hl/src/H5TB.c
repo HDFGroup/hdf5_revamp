@@ -3021,15 +3021,29 @@ H5TBget_field_info(hid_t loc_id, const char *dset_name, char *field_names[], siz
     for (i = 0; i < nfields; i++) {
         /* get the member name */
         if (field_names) {
-            char *member_name;
+            char  *member_name;
+            size_t name_len;
 
             if (NULL == (member_name = H5Tget_member_name(tid, (unsigned)i)))
                 goto out;
-            /* Use strncpy with size limit to prevent buffer overflow
-             * HLTB_MAX_FIELD_LEN is the expected buffer size (defined in H5TBpublic.h)
-             * Callers must allocate at least HLTB_MAX_FIELD_LEN bytes per field name */
-            strncpy(field_names[i], member_name, HLTB_MAX_FIELD_LEN - 1);
-            field_names[i][HLTB_MAX_FIELD_LEN - 1] = '\0'; /* Ensure null termination */
+
+            name_len = strlen(member_name);
+
+            /* Only enforce HLTB_MAX_FIELD_LEN limit when truncation is necessary.
+             * This preserves backward compatibility for typical field names while
+             * preventing unbounded writes for exceptionally long names.
+             * For names < HLTB_MAX_FIELD_LEN: copies exact length (backward compatible)
+             * For names >= HLTB_MAX_FIELD_LEN: truncates to HLTB_MAX_FIELD_LEN - 1 chars */
+            if (name_len >= HLTB_MAX_FIELD_LEN) {
+                /* Name too long - truncate to fit HLTB_MAX_FIELD_LEN buffer */
+                memcpy(field_names[i], member_name, HLTB_MAX_FIELD_LEN - 1);
+                field_names[i][HLTB_MAX_FIELD_LEN - 1] = '\0';
+            }
+            else {
+                /* Name fits - copy entire string including null terminator */
+                memcpy(field_names[i], member_name, name_len + 1);
+            }
+
             H5free_memory(member_name);
         } /* end if */
 
