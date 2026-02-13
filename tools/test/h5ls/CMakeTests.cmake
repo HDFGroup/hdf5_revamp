@@ -41,6 +41,7 @@ set (LIST_HDF5_TEST_FILES
     textlink.h5
     textlinksrc.h5
     textlinktar.h5
+    tfloat4.h5
     tfloat6.h5
     tfloat8.h5
     tfloat16.h5
@@ -102,6 +103,7 @@ set (LIST_OTHER_TEST_FILES
     textlinksrc-7-old.ls
     textlinksrc-nodangle-1.ls
     textlinksrc-nodangle-2.ls
+    tfloat4.ls
     tfloat6.ls
     tfloat8.ls
     tfloat16.ls
@@ -312,7 +314,6 @@ macro (ADD_H5_TEST testname)
     endif ()
 
     set_tests_properties (${vol_prefix}H5LS-${testname} PROPERTIES
-        ENVIRONMENT "${CROSSCOMPILING_PATH}"
         WORKING_DIRECTORY "${vol_workdir}"
     )
 
@@ -351,7 +352,6 @@ macro (ADD_H5_UD_TEST testname resultcode resultfile)
             -P "${HDF_RESOURCES_DIR}/runTest.cmake"
     )
     set_tests_properties (H5LS_UD-${testname}-${resultfile} PROPERTIES
-        ENVIRONMENT "${CROSSCOMPILING_PATH}"
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/testfiles"
     )
     if ("H5LS_UD-${testname}-${resultfile}" MATCHES "${HDF5_DISABLE_TESTS_REGEX}")
@@ -384,7 +384,7 @@ macro (ADD_H5_S3TEST resultfile resultcode credtype urlscheme urlpath)
   endif ()
   set_tests_properties (H5LS_S3TEST-${resultfile}_${urlscheme}_${credtype} PROPERTIES
       FIXTURES_REQUIRED h5ls_s3_proxy
-      ENVIRONMENT "${h5ls_s3tests_env};${CROSSCOMPILING_PATH}"
+      ENVIRONMENT "${h5ls_s3tests_env}"
       WORKING_DIRECTORY ${PROJECT_BINARY_DIR}/S3TEST
   )
   if ("H5LS_S3TEST-${resultfile}_${urlscheme}_${credtype}" MATCHES "${HDF5_DISABLE_TESTS_REGEX}")
@@ -514,6 +514,9 @@ ADD_H5_TEST (tfloat8 RESULT_CODE 0 -w80 -v tfloat8.h5)
 
 # test for FP6 types
 ADD_H5_TEST (tfloat6 RESULT_CODE 0 -w80 -v tfloat6.h5)
+
+# test for FP4 type
+ADD_H5_TEST (tfloat4 RESULT_CODE 0 -w80 -v tfloat4.h5)
 
 # tests for complex numbers
 if (${${HDF_PREFIX}_HAVE_COMPLEX_NUMBERS})

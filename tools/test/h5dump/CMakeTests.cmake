@@ -119,6 +119,7 @@ set (HDF5_REFERENCE_FILES
     tfill.ddl
     tfletcher32.ddl
     tfloatsattrs.ddl
+    tfloat4.ddl
     tfloat6.ddl
     tfloat8.ddl
     tfloat16.ddl
@@ -315,6 +316,7 @@ set (HDF5_REFERENCE_TEST_FILES
     tfcontents2.h5
     tfilters.h5
     tfloatsattrs.h5
+    tfloat4.h5
     tfloat6.h5
     tfloat8.h5
     tfloat16.h5
@@ -510,7 +512,6 @@ macro (ADD_HELP_TEST testname resultcode)
   endif ()
   set_tests_properties (H5DUMP-${testname} PROPERTIES
       WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/testfiles/std"
-      ENVIRONMENT "${CROSSCOMPILING_PATH}"
   )
   if ("H5DUMP-${testname}" MATCHES "${HDF5_DISABLE_TESTS_REGEX}")
     set_tests_properties (H5DUMP-${testname} PROPERTIES DISABLED true)
@@ -705,7 +706,7 @@ macro (ADD_H5_TEST testname)
     if (${vol_idx} EQUAL 0)
       set (vol "native")
       set (vol_prefix "")
-      set (vol_env "${CROSSCOMPILING_PATH}")
+      set (vol_env "")
       set (workdir "${PROJECT_BINARY_DIR}/testfiles/std")
     else ()
       # An external VOL connector
@@ -752,7 +753,6 @@ macro (ADD_H5_TEST testname)
       if (${ARG_RESULT_CODE})
         set_tests_properties (${vol_prefix}H5DUMP-${ctest_testname}
             PROPERTIES WILL_FAIL "true"
-            ENVIRONMENT "${CROSSCOMPILING_PATH}"
         )
       endif ()
     else ()
@@ -805,7 +805,6 @@ macro (ADD_H5_TEST testname)
 
       set_tests_properties (${vol_prefix}H5DUMP-${ctest_testname}-output-cmp PROPERTIES
           DEPENDS H5DUMP-${ctest_testname}
-          ENVIRONMENT "${CROSSCOMPILING_PATH}"
           WORKING_DIRECTORY "${workdir}"
       )
 
@@ -864,7 +863,6 @@ macro (ADD_H5_TEST_IMPORT conffile resultfile testfile resultcode)
     )
     set_tests_properties (H5DUMP-IMPORT-${resultfile} PROPERTIES
         DEPENDS H5DUMP-IMPORT-${resultfile}-clear-objects
-        ENVIRONMENT "${CROSSCOMPILING_PATH}"
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/testfiles/std"
     )
     if ("H5DUMP-IMPORT-${resultfile}" MATCHES "${HDF5_DISABLE_TESTS_REGEX}")
@@ -873,7 +871,6 @@ macro (ADD_H5_TEST_IMPORT conffile resultfile testfile resultcode)
     add_test (NAME H5DUMP-IMPORT-h5import-${resultfile} COMMAND $<TARGET_FILE:h5import> ${resultfile}.bin -c ${conffile}.out -o ${resultfile}.h5)
     set_tests_properties (H5DUMP-IMPORT-h5import-${resultfile} PROPERTIES
         DEPENDS H5DUMP-IMPORT-${resultfile}
-        ENVIRONMENT "${CROSSCOMPILING_PATH}"
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/testfiles/std"
     )
     if ("H5DUMP-IMPORT-h5import-${resultfile}" MATCHES "${HDF5_DISABLE_TESTS_REGEX}")
@@ -882,7 +879,6 @@ macro (ADD_H5_TEST_IMPORT conffile resultfile testfile resultcode)
     add_test (NAME H5DUMP-IMPORT-h5diff-${resultfile} COMMAND $<TARGET_FILE:h5diff> ${testfile} ${resultfile}.h5 /integer /integer)
     set_tests_properties (H5DUMP-IMPORT-h5diff-${resultfile} PROPERTIES
         DEPENDS H5DUMP-IMPORT-h5import-${resultfile}
-        ENVIRONMENT "${CROSSCOMPILING_PATH}"
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/testfiles/std"
     )
     if ("H5DUMP-IMPORT-h5diff-${resultfile}" MATCHES "${HDF5_DISABLE_TESTS_REGEX}")
@@ -918,7 +914,6 @@ macro (ADD_H5_UD_TEST testname resultcode resultfile)
             -P "${HDF_RESOURCES_DIR}/runTest.cmake"
     )
     set_tests_properties (H5DUMP_UD-${testname}-${resultfile} PROPERTIES
-        ENVIRONMENT "${CROSSCOMPILING_PATH}"
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/testfiles/std"
     )
     if ("H5DUMP_UD-${testname}-${resultfile}" MATCHES "${HDF5_DISABLE_TESTS_REGEX}")
@@ -954,7 +949,7 @@ macro (ADD_H5_S3TEST resultfile resultcode credtype urlscheme urlpath)
   endif ()
   set_tests_properties (H5DUMP_S3TEST-${resultfile}_${urlscheme}_${credtype} PROPERTIES
       FIXTURES_REQUIRED h5dump_s3_proxy
-      ENVIRONMENT "${h5dump_s3tests_env};${CROSSCOMPILING_PATH}"
+      ENVIRONMENT "${h5dump_s3tests_env}"
       WORKING_DIRECTORY ${PROJECT_BINARY_DIR}/S3TEST
   )
   if ("H5DUMP_S3TEST-${resultfile}_${urlscheme}_${credtype}" MATCHES "${HDF5_DISABLE_TESTS_REGEX}")
@@ -1339,6 +1334,15 @@ ADD_H5_TEST (tfloat6 RESULT_CODE 0 --enable-error-stack -A 0 -d /DS6BITSE2M3
              -d /DS6BITSE2M3_ALLVALS_CONVERT -d /DS6BITSE3M2
              -d /DS6BITSE3M2_ALLVALS --start="0,0" --stride="1,1" --count="7,1" --block="1,8"
              -d /DS6BITSE3M2_ALLVALS_CONVERT TARGET_FILE tfloat6.h5)
+
+# Add test for FP4 type - To avoid printing out of some values that are, or are currently
+# interpreted as, NaN values, subsetting is used on specific datasets and printing out of
+# attributes is currently disabled. The output format of NaN values is implementation-dependent
+# and can vary across platforms, causing output file diffing failures. This should be
+# adjusted once HDF5 can properly support non-IEEE floating-point formats.
+ADD_H5_TEST (tfloat4 RESULT_CODE 0 --enable-error-stack -A 0 -d /DS4BITSE2M1
+             -d /DS4BITSE2M1_ALLVALS --start="0,0" --stride="1,1" --count="1,1" --block="2,6"
+             -d /DS4BITSE2M1_ALLVALS_CONVERT TARGET_FILE tfloat4.h5)
 
 # Add tests for complex numbers. For portability, use a fixed floating-point
 # precision and skip dumping of the "long double _Complex" dataset. The "long
