@@ -21,7 +21,6 @@
 
 #define TABLE_CLASS   "TABLE"
 #define TABLE_VERSION "3.0"
-/* HLTB_MAX_FIELD_LEN is now defined in H5TBpublic.h */
 
 /*-------------------------------------------------------------------------
  *
