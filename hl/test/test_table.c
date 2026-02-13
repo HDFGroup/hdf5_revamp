@@ -1526,6 +1526,164 @@ test_table(hid_t fid, int do_write)
     PASSED();
 
     /*-------------------------------------------------------------------------
+     *
+     * Test field name length boundaries (HLTB_MAX_FIELD_LEN = 255)
+     * Tests exact boundary conditions for field name truncation
+     *
+     *-------------------------------------------------------------------------
+     */
+
+    HL_TESTING2("field name length boundaries");
+
+    {
+        hid_t   fid_boundary = H5I_INVALID_HID;
+        hid_t   boundary_field_types[5];
+        size_t  boundary_field_offsets[5];
+        char  **boundary_names_out = NULL;
+        size_t  boundary_sizes_out[5];
+        size_t  boundary_offset_out[5];
+        size_t  boundary_size_out;
+        hsize_t boundary_nfields;
+        hsize_t boundary_nrecords;
+
+        /* Create field names at various boundary lengths:
+         * - field_253: 253 chars (fits: 253 + 1 null = 254 < 255, no truncation)
+         * - field_254: 254 chars (at boundary: 254 + 1 null = 255, no truncation)
+         * - field_255: 255 chars (over: 255 + 1 null = 256 > 255, truncates to 254)
+         * - field_1000: 1000 chars (way over: truncates to 254)
+         * - ShortName: 10 chars (control, no truncation) */
+
+        char *field_253  = (char *)malloc(254); /* 253 chars + null */
+        char *field_254  = (char *)malloc(255); /* 254 chars + null */
+        char *field_255  = (char *)malloc(256); /* 255 chars + null */
+        char *field_1000 = (char *)malloc(1001); /* 1000 chars + null */
+
+        /* Fill with 'A' characters */
+        memset(field_253, 'A', 253);
+        field_253[253] = '\0';
+        memset(field_254, 'B', 254);
+        field_254[254] = '\0';
+        memset(field_255, 'C', 255);
+        field_255[255] = '\0';
+        memset(field_1000, 'D', 1000);
+        field_1000[1000] = '\0';
+
+        const char *boundary_field_names[5] = {field_253, field_254, field_255, field_1000, "ShortName"};
+
+        /* Create temporary file for boundary test */
+        if ((fid_boundary = H5Fcreate("test_boundary.h5", H5F_ACC_TRUNC, H5P_DEFAULT, H5P_DEFAULT)) < 0)
+            goto boundary_out;
+
+        /* Setup field types (all int for simplicity) */
+        for (i = 0; i < 5; i++) {
+            boundary_field_types[i]   = H5T_NATIVE_INT;
+            boundary_field_offsets[i] = i * sizeof(int);
+        }
+
+        /* Create table with boundary-length field names */
+        int boundary_data[2][5] = {{1, 2, 3, 4, 5}, {6, 7, 8, 9, 10}};
+
+        if (H5TBmake_table("Boundary Test", fid_boundary, "boundary_table", 5, 2, 5 * sizeof(int),
+                           boundary_field_names, boundary_field_offsets, boundary_field_types, 10, NULL, 0,
+                           boundary_data) < 0)
+            goto boundary_out;
+
+        /* Allocate output buffers (HLTB_MAX_FIELD_LEN bytes each) */
+        boundary_names_out = (char **)malloc(sizeof(char *) * 5);
+        for (i = 0; i < 5; i++) {
+            boundary_names_out[i] = (char *)malloc(HLTB_MAX_FIELD_LEN);
+        }
+
+        /* Retrieve field info */
+        if (H5TBget_field_info(fid_boundary, "boundary_table", boundary_names_out, boundary_sizes_out,
+                               boundary_offset_out, &boundary_size_out) < 0)
+            goto boundary_out;
+
+        /* Verify results (HLTB_MAX_FIELD_LEN = 255):
+         * - field_253 (253 chars): should NOT be truncated (253 + 1 null = 254 < 255)
+         * - field_254 (254 chars): should NOT be truncated (254 + 1 null = 255 = 255)
+         * - field_255 (255 chars): should be truncated to 254 chars (255 + 1 null = 256 > 255)
+         * - field_1000 (1000 chars): should be truncated to 254 chars
+         * - ShortName: should NOT be truncated */
+
+        /* Test 1: 253-char name should fit exactly (no truncation) */
+        if (strlen(boundary_names_out[0]) != 253)
+            goto boundary_out;
+        if (strncmp(boundary_names_out[0], field_253, 253) != 0)
+            goto boundary_out;
+
+        /* Test 2: 254-char name should fit exactly at boundary (no truncation) */
+        if (strlen(boundary_names_out[1]) != 254)
+            goto boundary_out;
+        if (strncmp(boundary_names_out[1], field_254, 254) != 0)
+            goto boundary_out;
+
+        /* Test 3: 255-char name should be truncated to 254 chars */
+        if (strlen(boundary_names_out[2]) != 254)
+            goto boundary_out;
+        if (strncmp(boundary_names_out[2], field_255, 254) != 0)
+            goto boundary_out;
+
+        /* Test 4: 1000-char name should be truncated to 254 chars */
+        if (strlen(boundary_names_out[3]) != 254)
+            goto boundary_out;
+        if (strncmp(boundary_names_out[3], field_1000, 254) != 0)
+            goto boundary_out;
+
+        /* Test 5: Short name should remain unchanged */
+        if (strcmp(boundary_names_out[4], "ShortName") != 0)
+            goto boundary_out;
+
+        /* Verify table info */
+        if (H5TBget_table_info(fid_boundary, "boundary_table", &boundary_nfields, &boundary_nrecords) < 0)
+            goto boundary_out;
+        if (boundary_nfields != 5 || boundary_nrecords != 2)
+            goto boundary_out;
+
+        /* Cleanup */
+        for (i = 0; i < 5; i++) {
+            free(boundary_names_out[i]);
+        }
+        free(boundary_names_out);
+        free(field_253);
+        free(field_254);
+        free(field_255);
+        free(field_1000);
+
+        if (H5Fclose(fid_boundary) < 0)
+            goto out;
+
+        PASSED();
+        goto boundary_cleanup;
+
+    boundary_out:
+        H5_FAILED();
+        if (boundary_names_out) {
+            for (i = 0; i < 5; i++) {
+                if (boundary_names_out[i])
+                    free(boundary_names_out[i]);
+            }
+            free(boundary_names_out);
+        }
+        if (field_253)
+            free(field_253);
+        if (field_254)
+            free(field_254);
+        if (field_255)
+            free(field_255);
+        if (field_1000)
+            free(field_1000);
+        H5E_BEGIN_TRY
+        {
+            H5Fclose(fid_boundary);
+        }
+        H5E_END_TRY
+        return -1;
+
+    boundary_cleanup:;
+    }
+
+    /*-------------------------------------------------------------------------
      * end
      *-------------------------------------------------------------------------
      */

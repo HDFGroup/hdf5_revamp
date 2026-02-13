@@ -1935,15 +1935,16 @@ realloc_and_append(bool _no_user_buf, size_t *len, char *buf, const char *str_to
 {
     size_t size_str_to_add, size_str;
 
+    /* Precondition: buf must be allocated (verified in debug builds) */
+    assert(buf != NULL && "Buffer must not be NULL");
+
+    /* Defensive runtime check for production safety (assertions disabled in release builds) */
+    if (!buf)
+        goto out;
+
     /* Mode 1: Library-managed buffer - can reallocate as needed */
     if (_no_user_buf) {
         char *tmp_realloc;
-
-        /* Defensive check: buf should never be NULL in library-managed mode
-         * since it's always initialized via calloc before first call.
-         * If this fails, it indicates a logic error in the caller. */
-        if (!buf)
-            goto out;
 
         /* If the buffer isn't big enough, reallocate it.  Otherwise, go to do strcat. */
         if (str_to_add && ((ssize_t)(*len - (strlen(buf) + strlen(str_to_add) + 1)) < LIMIT)) {
@@ -1964,20 +1965,6 @@ realloc_and_append(bool _no_user_buf, size_t *len, char *buf, const char *str_to
     }
     /* Mode 2: User-provided buffer - fixed size, no reallocation
      * (else case is implicit - no action needed) */
-
-    /* Precondition: buf must be valid at this point
-     * - In library-managed mode (_no_user_buf=true): checked above at line ~1945
-     * - In user-provided mode (_no_user_buf=false): caller's responsibility
-     * This assertion documents the API contract and aids debugging. */
-    assert(buf != NULL && "Buffer must not be NULL - check caller's usage");
-
-    /* Defensive check: Prevent strlen(buf) crash if assertion is disabled or
-     * precondition is violated. This catches:
-     * - User-provided mode with NULL buffer (caller error)
-     * - Logic errors in library-managed mode
-     * Without this check, strlen(buf) below would crash. */
-    if (!buf)
-        goto out;
 
     if (str_to_add) {
         /* find the size of the buffer to add */
