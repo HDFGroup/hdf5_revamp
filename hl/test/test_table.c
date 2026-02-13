@@ -1553,9 +1553,9 @@ test_table(hid_t fid, int do_write)
          * - field_1000: 1000 chars (way over: truncates to 254)
          * - ShortName: 10 chars (control, no truncation) */
 
-        char *field_253  = (char *)malloc(254); /* 253 chars + null */
-        char *field_254  = (char *)malloc(255); /* 254 chars + null */
-        char *field_255  = (char *)malloc(256); /* 255 chars + null */
+        char *field_253  = (char *)malloc(254);  /* 253 chars + null */
+        char *field_254  = (char *)malloc(255);  /* 254 chars + null */
+        char *field_255  = (char *)malloc(256);  /* 255 chars + null */
         char *field_1000 = (char *)malloc(1001); /* 1000 chars + null */
 
         /* Fill with 'A' characters */
@@ -1656,7 +1656,7 @@ test_table(hid_t fid, int do_write)
         PASSED();
         goto boundary_cleanup;
 
-    boundary_out:
+boundary_out:
         H5_FAILED();
         if (boundary_names_out) {
             for (i = 0; i < 5; i++) {
@@ -1680,7 +1680,7 @@ test_table(hid_t fid, int do_write)
         H5E_END_TRY
         return -1;
 
-    boundary_cleanup:;
+boundary_cleanup:;
     }
 
     /*-------------------------------------------------------------------------
