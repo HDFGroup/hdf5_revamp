@@ -13,6 +13,20 @@
 #ifndef H5TBpublic_H
 #define H5TBpublic_H
 
+/**
+ * \brief Maximum length for table field names
+ *
+ * \details This constant defines the maximum field name length supported by
+ *          H5TBget_field_info(). Field names exceeding #HLTB_MAX_FIELD_LEN - 1
+ *          characters will be truncated. Callers should allocate buffers sized
+ *          appropriately for their expected field names; only names at or exceeding
+ *          this length require buffers of #HLTB_MAX_FIELD_LEN bytes. Shorter names
+ *          are copied exactly without padding to this length.
+ *
+ *          \since 2.1.0
+ */
+#define HLTB_MAX_FIELD_LEN 255
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -457,7 +471,13 @@ H5HL_DLL herr_t H5TBget_table_info(hid_t loc_id, const char *dset_name, hsize_t 
  *
  * \fg_loc_id
  * \param[in] dset_name         The name of the dataset to read
- * \param[out] field_names      An array containing the names of the fields
+ * \param[out] field_names      An array containing the names of the fields.
+ *                              Each element must be allocated by the caller with sufficient
+ *                              space to hold the field name. Field names are copied as-is if
+ *                              shorter than #HLTB_MAX_FIELD_LEN. Names longer than
+ *                              #HLTB_MAX_FIELD_LEN - 1 characters will be truncated and
+ *                              require buffers of at least #HLTB_MAX_FIELD_LEN bytes.
+ *                              Pass NULL to skip retrieving field names.
  * \param[out] field_sizes      An array containing the size of the fields
  * \param[out] field_offsets    An array containing the offsets of the fields
  * \param[out] type_size        The size of the HDF5 datatype associated
@@ -471,6 +491,13 @@ H5HL_DLL herr_t H5TBget_table_info(hid_t loc_id, const char *dset_name, hsize_t 
  * \details H5TBget_field_info() gets information about a dataset
  *          named \p dset_name attached to the object specified
  *          by the identifier \p loc_id.
+ *
+ * \note    When retrieving field names, callers should allocate each field_names[i]
+ *          buffer with sufficient space for the expected field name length.
+ *          For typical field names (< 255 characters), only the actual name length
+ *          plus one byte for null termination is written. Field names exceeding
+ *          #HLTB_MAX_FIELD_LEN - 1 characters will be silently truncated and
+ *          require buffers of at least #HLTB_MAX_FIELD_LEN bytes.
  *
  */
 H5HL_DLL herr_t H5TBget_field_info(hid_t loc_id, const char *dset_name, char *field_names[],

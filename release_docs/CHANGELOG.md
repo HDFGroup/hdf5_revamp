@@ -119,6 +119,14 @@ We would like to thank the many HDF5 community members who contributed to this r
 
 ## Library
 
+### Fixed file descriptor leaks in stdio VFD error paths
+
+   Fixed multiple resource leaks in the H5FDstdio driver where file descriptors were not properly closed on error paths. The error handling code was incorrectly attempting to close a local variable instead of the file pointer stored in the file structure, leading to file descriptor leaks. This issue affected 5 error paths in `H5FD_stdio_open()` and could cause file descriptor exhaustion in long-running applications.
+
+### Added defensive NULL pointer checks in native VOL connector
+
+   Added assertion checks for NULL pointer parameters in `H5VL_native_get_file_struct()` to catch programming errors earlier and improve code robustness.
+
 ## Java Library
 
 ## Configuration
@@ -137,6 +145,28 @@ We would like to thank the many HDF5 community members who contributed to this r
 ### Added Fortran wrappers for SWMR functionality
 
 ## High-Level Library
+
+### Fixed critical buffer overflow vulnerability in H5TBget_field_info()
+
+   **SECURITY FIX**: Fixed a buffer overflow vulnerability (CWE-120) in `H5TBget_field_info()` where field names were copied using unbounded `strcpy()`, allowing malicious HDF5 files with overly long field names to overflow caller-provided buffers. The function now uses bounds-checked `memcpy()` with the newly public `HLTB_MAX_FIELD_LEN` constant (255 bytes). Field names exceeding this limit are safely truncated. Backward compatibility is preserved - buffers smaller than 255 bytes still work correctly for short field names.
+
+### Made HLTB_MAX_FIELD_LEN constant public
+
+   The `HLTB_MAX_FIELD_LEN` constant (255) has been moved from the private header `H5TBprivate.h` to the public header `H5TBpublic.h` with full documentation. This allows applications to correctly size their field name buffers when calling `H5TBget_field_info()`. Previously, this value was internal-only, forcing users to guess the appropriate buffer size.
+
+### Fixed memory leaks and improved safety in H5LT functions
+
+   - Fixed memory leak in `H5LTtext_to_dtype()` by adding NULL check after `strdup()` call
+   - Added defensive NULL checks and pointer nullification after `free()` calls to prevent use-after-free bugs
+   - Improved documentation for `realloc_and_append()` internal function with detailed parameter contracts and preconditions
+
+### Eliminated code duplication in H5LT datatype conversion
+
+   Refactored `H5LT_dtype_to_text()` by extracting common super-type handling logic into a new helper function `H5LT_append_dtype_super_text()`. This eliminates approximately 80 lines of duplicated code that was previously repeated across 4 datatype cases (ENUM, VLEN, ARRAY, COMPLEX), improving maintainability and reducing the risk of inconsistent behavior.
+
+### Fixed use-after-free risk in H5DSis_scale()
+
+   Added `buf = NULL` assignment after freeing buffer to prevent potential use-after-free bugs.
 
 ## Fortran High-Level APIs
 

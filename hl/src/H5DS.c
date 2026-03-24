@@ -2292,6 +2292,7 @@ H5DSis_scale(hid_t did)
             is_ds = 1;
 
         free(buf);
+        buf = NULL;
 
         if (H5Tclose(tid) < 0)
             goto out;
