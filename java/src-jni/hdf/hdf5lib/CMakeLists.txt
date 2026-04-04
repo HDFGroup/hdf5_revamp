@@ -120,6 +120,7 @@ set (HDF5_JAVA_HDF_HDF5_SOURCES
     HDF5Constants.java
     HDFNativeData.java
     H5.java
+    ${HDF5_SOURCE_DIR}/java/hdf/hdf5lib/Hdf5NativeLoader.java
     ${CMAKE_CURRENT_BINARY_DIR}/H5Version.java
 )
 
@@ -135,7 +136,7 @@ file (WRITE ${PROJECT_BINARY_DIR}/Manifest.txt
 "
 )
 
-set (CMAKE_JAVA_INCLUDE_PATH "${HDF5_JAVA_LOGGING_JAR}")
+set (CMAKE_JAVA_INCLUDE_PATH "${HDF5_JAVA_LOGGING_JAR};${HDF5_JAVA_NATIVE_LIB_LOADER_JAR}")
 
 # Create main JAR with platform classifier if Maven deployment is enabled
 if (HDF5_ENABLE_MAVEN_DEPLOY)

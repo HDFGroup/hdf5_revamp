@@ -311,6 +311,7 @@ public class H5 implements java.io.Serializable {
 
     static
     {
+        Hdf5NativeLoader.loadBundledNativesIfPresent(false);
         loadH5Lib();
         arena     = Arena.ofAuto(); // Or Arena.ofAuto(), or Arena.ofConfined(), or Arena.global()
         errorFunc = arena.allocate(ValueLayout.ADDRESS);

@@ -356,6 +356,17 @@ public class H5 implements java.io.Serializable {
             }
         }
 
+        if (!isLibraryLoaded) {
+            try {
+                Hdf5NativeLoader.loadBundledNativesIfPresent(true);
+                isLibraryLoaded = Hdf5NativeLoader.bundledLoadSucceeded();
+            }
+            catch (Throwable err) {
+                err.printStackTrace();
+                isLibraryLoaded = false;
+            }
+        }
+
         // else load standard library
         if (!isLibraryLoaded) {
             try {
