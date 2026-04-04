@@ -233,6 +233,10 @@ if (HDF5_ENABLE_MAVEN_DEPLOY)
   # Export both JARs for installation
   SET_GLOBAL_VARIABLE (HDF5_JAVA_JARS_TO_EXPORT "${HDF5_JAVA_JARS_TO_EXPORT};${HDF5_JAVA_UNIVERSAL_JAR_FILE}")
   SET_GLOBAL_VARIABLE (HDF5_MAVEN_PLATFORM_JAR_FILE "${HDF5_JAVA_PLATFORM_JAR_FILE}")
+
+  # Native shared libraries as Maven JARs (FFM: libhdf5 only)
+  set (HDF5JAVA_MAVEN_NATIVE_JNI FALSE)
+  include (${HDF5_SOURCE_DIR}/java/cmake/HDF5JavaNativeBundles.cmake)
 else ()
   # Standard JAR creation without Maven classifiers
   # Include FFM bindings if this is an FFM build
