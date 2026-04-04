@@ -688,8 +688,14 @@ Maven Artifacts:
 
 - `org.hdfgroup:hdf5-java-ffm` is FFM implementation
 - `org.hdfgroup:hdf5-java-jni` is JNI implementation
+- `org.hdfgroup:hdf5-native` (classified by platform, e.g. `linux-x86_64`) bundles the `libhdf5` shared library built by CMake
+- `org.hdfgroup:hdf5-jni-native` (same classifiers) bundles only the JNI bridge (`hdf5_java`); use with `hdf5-java-jni`
 
-Both implementations use the same `hdf.hdf5lib.*` package structure for seamless migration.
+When `HDF5_ENABLE_MAVEN_DEPLOY` is on, CMake produces `hdf5-native-*.jar` and (JNI only) `hdf5-jni-native-*.jar` with `COMPONENT maven`. Native artifacts place shared libraries under `natives/<platform>/` for [SciJava native-lib-loader](https://github.com/scijava/native-lib-loader) (BSD 2-clause), which is a declared dependency of `hdf5-java-ffm` / `hdf5-java-jni` alongside SLF4J. The published POMs declare OS-activated dependencies on the native JARs so Maven resolves them on the classpath. At runtime, `hdf.hdf5lib.Hdf5NativeLoader` loads bundled libraries via `NativeLoader` (unless `-Dhdf.hdf5lib.NativeLibraryBootstrap.skip=true`; the property name is unchanged for compatibility). Override with the existing properties `hdf.hdf5lib.H5.loadLibraryName` / `hdf.hdf5lib.H5.hdf5lib` if you use a system HDF5 install instead.
+
+Bundled native JARs contain HDF Group–built binaries only. If the C library links other vendors’ DLLs or `.so` files dynamically (for example zlib on some Windows builds), redistribution of those binaries may require separate license compliance. The MSVC Universal C Runtime is **not** bundled; Windows consumers may need the Visual C++ Redistributable installed.
+
+Both Java implementations use the same `hdf.hdf5lib.*` package structure for seamless migration.
 
 To build HDF5 with Maven deployment support:
 
