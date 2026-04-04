@@ -466,8 +466,8 @@ jobs:
             fi
           done
 
-          # Copy POM files
-          find "$BUILD_DIR" -name "pom.xml" -exec cp {} "${{ runner.workspace }}/maven-artifacts/" \;
+          # Copy POM files (main Java bindings + native bundle metadata)
+          find "$BUILD_DIR" \( -name "pom.xml" -o -name "pom-hdf5-native.xml" -o -name "pom-hdf5-jni-native.xml" \) -exec cp {} "${{ runner.workspace }}/maven-artifacts/" \;
 
           # List collected artifacts
           echo "Collected Maven artifacts:"
@@ -478,7 +478,7 @@ jobs:
         shell: bash
         run: |
           ARTIFACT_COUNT=$(find "${{ runner.workspace }}/maven-artifacts" -name "*.jar" | wc -l)
-          POM_COUNT=$(find "${{ runner.workspace }}/maven-artifacts" -name "pom.xml" | wc -l)
+          POM_COUNT=$(find "${{ runner.workspace }}/maven-artifacts" \( -name "pom.xml" -o -name "pom-hdf5-native.xml" -o -name "pom-hdf5-jni-native.xml" \) | wc -l)
 
           echo "Found $ARTIFACT_COUNT JAR files and $POM_COUNT POM files"
 
@@ -503,12 +503,11 @@ jobs:
           VERIFICATION_FAILED=false
           IMPL="${{ matrix.implementation }}"
 
-          # Find the main HDF5 JAR (not slf4j dependencies)
-          HDF5_JAR=$(find "$ARTIFACT_DIR" -name "*hdf5*.jar" ! -name "*sources*" ! -name "*javadoc*" ! -name "*slf4j*" | head -1)
+          # Main Java API JAR (exclude native bundles hdf5-native-*, hdf5-jni-native-*)
+          HDF5_JAR=$(find "$ARTIFACT_DIR" -name "jarhdf5*.jar" ! -name "*sources*" ! -name "*javadoc*" | head -1)
 
           if [ -z "$HDF5_JAR" ]; then
-            # Try alternative naming (jarhdf5)
-            HDF5_JAR=$(find "$ARTIFACT_DIR" -name "jarhdf5*.jar" ! -name "*sources*" ! -name "*javadoc*" | head -1)
+            HDF5_JAR=$(find "$ARTIFACT_DIR" -name "*hdf5*.jar" ! -name "*sources*" ! -name "*javadoc*" ! -name "*slf4j*" ! -name "hdf5-native-*" ! -name "hdf5-jni-native-*" | head -1)
           fi
 
           if [ -z "$HDF5_JAR" ]; then
