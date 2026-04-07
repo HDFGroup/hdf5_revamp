@@ -8,6 +8,11 @@ include (UseJava)
 mark_as_advanced (CMAKE_Java_ARCHIVE)
 mark_as_advanced (CMAKE_Java_RUNTIME)
 
+# Development component provides Java_JAR_EXECUTABLE for native Maven bundles
+if (HDF5_ENABLE_MAVEN_DEPLOY)
+  find_package (Java COMPONENTS Development)
+endif ()
+
 if (WIN32)
   set (HDF_JRE_DIRECTORY "C:/Program Files/Java/jre")
 else ()
@@ -181,6 +186,7 @@ endif ()
 install (
     FILES
         ${HDF5_JAVA_LOGGING_JAR}
+        ${HDF5_JAVA_NATIVE_LIB_LOADER_JAR}
         ${HDF5_JAVA_LOGGING_NOP_JAR}
         ${HDF5_JAVA_LOGGING_SIMPLE_JAR}
     DESTINATION ${HDF5_INSTALL_JAR_DIR}

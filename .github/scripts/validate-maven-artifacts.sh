@@ -133,6 +133,19 @@ validate_jar_file() {
     #   - jarhdf5-*.jar: Wrapper classes (hdf/hdf5lib/*)
     # JNI builds have single JAR with hdf/hdf5lib/* classes
 
+    if [[ "${jar_basename}" == hdf5-native-* ]] || [[ "${jar_basename}" == hdf5-jni-native-* ]]; then
+        local native_lib
+        native_lib=$(find "${temp_dir}/natives" -type f \( -name "*.so" -o -name "*.dll" -o -name "*.dylib" \) 2>/dev/null | head -1)
+        if [[ -z "${native_lib}" ]]; then
+            add_error "Native bundle JAR missing shared libraries under natives/<platform>/ (SciJava layout): ${jar_basename}"
+        else
+            log_info "Found native library in bundle: $(basename "${native_lib}")"
+        fi
+        rm -rf "${temp_dir}"
+        log_success "JAR validation completed: ${jar_basename}"
+        return 0
+    fi
+
     if [[ "${jar_basename}" == *"javahdf5"* ]]; then
         # This is the FFM bindings JAR - check for FFM classes
         local ffm_classes=(
@@ -210,8 +223,8 @@ validate_pom_file() {
         add_error "Invalid or missing groupId in POM"
     fi
 
-    if ! grep -qE "<artifactId>hdf5-java(-ffm|-jni)?</artifactId>" "${pom_file}"; then
-        add_error "Invalid or missing artifactId in POM (expected hdf5-java, hdf5-java-ffm, or hdf5-java-jni)"
+    if ! grep -qE "<artifactId>hdf5-java(-ffm|-jni)?</artifactId>|<artifactId>hdf5-native</artifactId>|<artifactId>hdf5-jni-native</artifactId>|<artifactId>hdf5-java-examples</artifactId>" "${pom_file}"; then
+        add_error "Invalid or missing artifactId in POM (expected hdf5-java-*, hdf5-native, hdf5-jni-native, or hdf5-java-examples)"
     fi
 
     # Extract version
@@ -303,6 +316,7 @@ validate_platform_classifiers() {
 
     local valid_classifiers=(
         "linux-x86_64"
+        "linux-aarch64"
         "windows-x86_64"
         "macos-x86_64"
         "macos-aarch64"
@@ -433,7 +447,7 @@ check_deployment_readiness() {
     local jar_files pom_files
     # Only count HDF5 JAR files, exclude dependencies like slf4j
     jar_files=($(find "${artifacts_dir}" -name "*hdf5*.jar" -not -name "*test*" 2>/dev/null || true))
-    pom_files=($(find "${artifacts_dir}" -name "pom.xml" 2>/dev/null || true))
+    pom_files=($(find "${artifacts_dir}" \( -name "pom.xml" -o -name "pom-hdf5-native.xml" -o -name "pom-hdf5-jni-native.xml" \) 2>/dev/null || true))
 
     if [[ ${#jar_files[@]} -eq 0 ]]; then
         add_error "No JAR files found in artifacts directory"
@@ -507,7 +521,7 @@ main() {
     local jar_files pom_files all_jars
     # Only validate HDF5 JAR files, exclude dependencies like slf4j
     jar_files=($(find "${artifacts_dir}" -name "*hdf5*.jar" -not -name "*test*" 2>/dev/null || true))
-    pom_files=($(find "${artifacts_dir}" -name "pom.xml" 2>/dev/null || true))
+    pom_files=($(find "${artifacts_dir}" \( -name "pom.xml" -o -name "pom-hdf5-native.xml" -o -name "pom-hdf5-jni-native.xml" \) 2>/dev/null || true))
     all_jars=($(find "${artifacts_dir}" -name "*.jar" 2>/dev/null || true))
 
     # Log what we found

@@ -564,7 +564,7 @@ jobs:
           find "${BUILD_DIR}" -name "*.jar" -not -name "*test*" -not -name "*H5Ex_*" -exec cp {} ${{ runner.workspace }}/maven-artifacts/ \;
 
           # Copy POM files
-          find "${BUILD_DIR}" -name "pom.xml" -exec cp {} ${{ runner.workspace }}/maven-artifacts/ \;
+          find "${BUILD_DIR}" \( -name "pom.xml" -o -name "pom-hdf5-native.xml" -o -name "pom-hdf5-jni-native.xml" \) -exec cp {} ${{ runner.workspace }}/maven-artifacts/ \;
 
           # List collected artifacts
           echo "Collected Maven artifacts:"
